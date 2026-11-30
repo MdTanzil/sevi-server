@@ -33,6 +33,9 @@ const reviewsCollection = client.db("booksDB").collection("reviews");
 const reservationsCollection = client
   .db("booksDB")
   .collection("reservations");
+const bookRequestsCollection = client
+  .db("booksDB")
+  .collection("bookRequests");
 
 module.exports = {
   client,
@@ -45,4 +48,5 @@ module.exports = {
   notificationsCollection,
   reviewsCollection,
   reservationsCollection,
+  bookRequestsCollection,
 };

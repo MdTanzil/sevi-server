@@ -35,6 +35,10 @@ System. Express + MongoDB Atlas, with JWT cookie authentication.
   an in-app notification. Borrowing the book cancels the borrower's
   reservation automatically; reservations can also be cancelled by the
   reserver or an admin
+- Book requests: signed-in users ask for a book the library doesn't own
+  (title, author, optional notes); librarians and admins see every
+  request and mark it fulfilled or rejected (or reopen it). A second
+  identical pending request from the same user returns `409`
 - Notifications: in-app notifications (restock, reservation and
   due-date reminders), listed newest first, with mark-one-read and
   mark-all-read
@@ -77,7 +81,7 @@ Create a `.env` file in the project root:
 | `NODE_ENV` | Set to `production` for secure, cross-site auth cookies |
 
 The server connects to the `booksDB` database (collections: `categories`,
-`books`, `borrows`, `users`, `wishlists`, `notifications`, `reviews`, `reservations`). CORS allows `http://localhost:5173` and
+`books`, `borrows`, `users`, `wishlists`, `notifications`, `reviews`, `reservations`, `bookRequests`). CORS allows `http://localhost:5173` and
 `https://sevi-efc34.web.app` with credentials.
 
 ## Roles & permissions
@@ -112,6 +116,7 @@ role from the client.
     ├── routes/               # One router per resource, mounted under /api/v1
     │   ├── admin.routes.js
     │   ├── auth.routes.js
+    │   ├── bookRequests.routes.js
     │   ├── books.routes.js
     │   ├── borrows.routes.js
     │   ├── categories.routes.js
@@ -123,6 +128,7 @@ role from the client.
     ├── controllers/          # Route handlers (one file per resource)
     │   ├── admin.controller.js
     │   ├── auth.controller.js
+    │   ├── bookRequests.controller.js
     │   ├── books.controller.js
     │   ├── borrows.controller.js
     │   ├── categories.controller.js
@@ -717,6 +723,57 @@ the book does not exist.
 The reserver or an admin (moderation) can cancel it (`403` otherwise).
 Returns `404` when the reservation does not exist. Borrowing the book
 also cancels the borrower's reservation automatically.
+
+#### Request a book 🔒
+
+```http
+  POST /api/v1/book-requests
+```
+
+Body: `{ "title", "author", "notes"?, "requesterName"? }` — title and
+author are required, notes are optional (at most 1000 characters).
+Returns `201` with the created request (`status: "pending"`). A second
+identical pending request for the same title + author from the same
+user returns `409`. The email always comes from the JWT;
+`requesterName` is only a display label.
+
+#### Get my book requests 🔒
+
+```http
+  GET /api/v1/book-requests
+```
+
+Returns the token owner's requests, newest first.
+
+#### Get all book requests 🔒 (librarian or admin)
+
+```http
+  GET /api/v1/admin/book-requests
+```
+
+Returns every request, newest first. An optional `?status=` filter
+(`pending`, `fulfilled` or `rejected`) narrows the list; any other
+value is a `400`.
+
+#### Decide a book request 🔒 (librarian or admin)
+
+```http
+  PATCH /api/v1/admin/book-requests/:id
+```
+
+Body: `{ "status": "pending" | "fulfilled" | "rejected" }` — marks the
+request fulfilled, rejects it, or reopens a decided request back to
+pending. Returns `404` when the request does not exist, `400` for a
+malformed id or an invalid status.
+
+#### Delete a book request 🔒
+
+```http
+  DELETE /api/v1/book-requests/:id
+```
+
+The requester (to cancel their request) or an admin can delete it
+(`403` otherwise). Returns `404` when the request does not exist.
 
 ## Deployment
 
