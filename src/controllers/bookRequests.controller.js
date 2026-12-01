@@ -1,6 +1,9 @@
 const { ObjectId } = require("mongodb");
 const db = require("../config/db");
 const getTokenEmail = require("../utils/tokenEmail");
+const {
+  notifyLibrariansOfBookRequest,
+} = require("../utils/bookRequestNotifications");
 
 // Book requests: members ask for a book the library does not own yet
 // (title, author, optional notes). Librarians manage them in the
@@ -109,6 +112,12 @@ const addBookRequest = async (req, res) => {
       updatedAt: null,
     };
     const result = await db.bookRequestsCollection.insertOne(request);
+    // Tell the librarians and admins a new request is waiting — the
+    // notification never blocks the request itself.
+    await notifyLibrariansOfBookRequest({
+      ...request,
+      _id: result.insertedId,
+    });
     res.status(201).send({ ...request, _id: result.insertedId });
   } catch (error) {
     res.status(500).send({ error: "Could not save the book request" });

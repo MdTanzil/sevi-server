@@ -38,9 +38,12 @@ System. Express + MongoDB Atlas, with JWT cookie authentication.
 - Book requests: signed-in users ask for a book the library doesn't own
   (title, author, optional notes); librarians and admins see every
   request and mark it fulfilled or rejected (or reopen it). A second
-  identical pending request from the same user returns `409`
-- Notifications: in-app notifications (restock, reservation and
-  due-date reminders), listed newest first, with mark-one-read and
+  identical pending request from the same user returns `409`. Every new
+  request also sends each librarian and admin one in-app notification
+  (except the requester), which opens the dashboard's Book Requests
+  section
+- Notifications: in-app notifications (restock, reservation, book
+  request and due-date reminders), listed newest first, with mark-one-read and
   mark-all-read
 - User profiles with roles (member, librarian, admin); admins manage users
   and their roles, edit user profiles, and create member records for
@@ -144,6 +147,7 @@ role from the client.
     └── utils/
         ├── normalizeBook.js  # Book metadata normalization before saving
         ├── dueReminders.js   # checkDueReminders() (lazy due-date reminders)
+        ├── bookRequestNotifications.js # notifyLibrariansOfBookRequest()
         ├── reservations.js   # notifyReservists() + clearReservationForBorrow()
         ├── restock.js        # quantityOf() + notifyRestock() (wishlist alerts)
         ├── roles.js          # Role constants + ADMIN_EMAILS handling
@@ -735,7 +739,10 @@ author are required, notes are optional (at most 1000 characters).
 Returns `201` with the created request (`status: "pending"`). A second
 identical pending request for the same title + author from the same
 user returns `409`. The email always comes from the JWT;
-`requesterName` is only a display label.
+`requesterName` is only a display label. Creating a request also
+notifies every librarian and admin (one in-app `book-request`
+notification each, except the requester) — the notification opens the
+dashboard's Book Requests section.
 
 #### Get my book requests 🔒
 
