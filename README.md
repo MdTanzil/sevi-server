@@ -49,7 +49,9 @@ System. Express + MongoDB Atlas, with JWT cookie authentication.
   and their roles, edit user profiles, and create member records for
   walk-in visitors who have no online account yet
 - Dashboard data for librarians and admins: library-wide stats (books,
-  copies, users, borrows, overdue, out of stock), a list of all active
+  copies, users, borrows, overdue, out of stock) plus demand insights —
+  the most borrowed books (top 5) and borrows per category, counted
+  over every borrow (active + history) for books still in the library, a list of all active
   borrows across users, category management (add, rename — books follow
   the rename — and delete), lending books on a user's behalf, changing an
   active borrow's return date (up to 30 days), and marking borrows
@@ -426,7 +428,14 @@ Returns library-wide counts for the dashboard. Example response:
   "totalBorrows": 20,
   "activeBorrows": 3,
   "overdueBorrows": 1,
-  "outOfStockBooks": 2
+  "outOfStockBooks": 2,
+  "mostBorrowed": [
+    { "bookId": "…", "bookName": "The Hobbit", "author": "J.R.R. Tolkien", "count": 7 }
+  ],
+  "borrowsByCategory": [
+    { "category": "Fantasy", "count": 9 },
+    { "category": "Mystery", "count": 5 }
+  ]
 }
 ```
 
@@ -434,7 +443,11 @@ Returns library-wide counts for the dashboard. Example response:
 strings are converted); `activeBorrows` counts borrows that have not been
 returned (records without a `status` count as borrowed); `overdueBorrows`
 counts active borrows whose return date is in the past;
-`outOfStockBooks` counts books with quantity 0.
+`outOfStockBooks` counts books with quantity 0. `mostBorrowed` (top 5)
+and `borrowsByCategory` are demand insights: every borrow — active and
+returned history — is counted, but only for books still in the library
+(a deleted book's borrows are history, not demand). Both lists are
+sorted by count descending, ties broken by name.
 
 #### Get all active borrows 🔒 (librarian or admin)
 

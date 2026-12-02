@@ -66,7 +66,11 @@ const activeBorrowFilter = { status: { $ne: "returned" } };
 // strings), so numeric work converts defensively via quantityOf from
 // restock.js: non-numeric or missing quantities count as 0.
 
-// GET /admin/stats — library-wide counts for the dashboard.
+// GET /admin/stats — library-wide counts for the dashboard, plus demand
+// insights: the most borrowed books and borrows per category. The
+// insights count every borrow (active + returned history) but only for
+// books still in the library — a deleted book's borrows are history,
+// not demand the librarian can act on.
 const getAdminStats = async (req, res) => {
   try {
     // YYYY-MM-DD (UTC). Return dates are stored as YYYY-MM-DD strings, so
@@ -74,7 +78,12 @@ const getAdminStats = async (req, res) => {
     const today = new Date().toISOString().split("T")[0];
     const [books, totalUsers, totalBorrows, activeBorrows, overdueBorrows] =
       await Promise.all([
-        db.booksCollection.find({}, { projection: { quantity: 1 } }).toArray(),
+        db.booksCollection
+          .find(
+            {},
+            { projection: { quantity: 1, name: 1, author: 1, category: 1 } }
+          )
+          .toArray(),
         db.usersCollection.countDocuments(),
         db.borrowCollection.countDocuments(),
         db.borrowCollection.countDocuments(activeBorrowFilter),
@@ -83,6 +92,47 @@ const getAdminStats = async (req, res) => {
           retunDate: { $lt: today },
         }),
       ]);
+
+    // Demand insights from the borrow history. Borrow records store
+    // bookId as a string (older ones may carry an ObjectId), so both
+    // sides are compared as strings.
+    const borrowRecords = await db.borrowCollection
+      .find({}, { projection: { bookId: 1 } })
+      .toArray();
+    const bookById = new Map(books.map((book) => [String(book._id), book]));
+    const borrowCountByBook = new Map();
+    const borrowCountByCategory = new Map();
+    for (const record of borrowRecords) {
+      const book = bookById.get(String(record.bookId));
+      if (!book) continue;
+      borrowCountByBook.set(
+        String(book._id),
+        (borrowCountByBook.get(String(book._id)) || 0) + 1
+      );
+      const category = book.category || "Unknown";
+      borrowCountByCategory.set(
+        category,
+        (borrowCountByCategory.get(category) || 0) + 1
+      );
+    }
+    const mostBorrowed = [...borrowCountByBook.entries()]
+      .map(([bookId, count]) => ({
+        bookId,
+        bookName: bookById.get(bookId)?.name || "",
+        author: bookById.get(bookId)?.author || "",
+        count,
+      }))
+      .sort(
+        (a, b) =>
+          b.count - a.count || a.bookName.localeCompare(b.bookName)
+      )
+      .slice(0, 5);
+    const borrowsByCategory = [...borrowCountByCategory.entries()]
+      .map(([category, count]) => ({ category, count }))
+      .sort(
+        (a, b) => b.count - a.count || a.category.localeCompare(b.category)
+      );
+
     res.send({
       totalBooks: books.length,
       totalCopies: books.reduce((sum, book) => sum + quantityOf(book), 0),
@@ -91,6 +141,8 @@ const getAdminStats = async (req, res) => {
       activeBorrows,
       overdueBorrows,
       outOfStockBooks: books.filter((book) => quantityOf(book) === 0).length,
+      mostBorrowed,
+      borrowsByCategory,
     });
   } catch (error) {
     // Express 4 does not catch rejected async handlers — without this the
