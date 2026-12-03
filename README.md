@@ -220,11 +220,16 @@ Returns the book plus `earliestReturnDate` — the soonest return date
 borrows have no reliable return date, so they are excluded. Returns
 `null` for an unknown id.
 
-#### Get all books 🔒
+#### Get all books
 
 ```http
   GET /api/v1/books
 ```
+
+Public — book documents are catalogue data (the category, highlights
+and single-book reads return them without a token too), so the All
+Books page is browsable signed out. Book mutations stay
+librarian/admin-only.
 
 #### Add a book 🔒 (librarian or admin)
 

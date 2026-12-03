@@ -20,7 +20,11 @@ const router = express.Router();
 router.get("/books/highlights", getBookHighlights);
 router.get("/books/:category", getBooksByCategory);
 router.get("/single-book/:id", getSingleBook);
-router.get("/books", verifyToken, getAllBooks);
+// Book documents are public catalogue data (the category, highlights
+// and single-book reads already return them without a token), so the
+// full list is public too — the All Books page is browsable signed
+// out. Mutations stay librarian/admin-only.
+router.get("/books", getAllBooks);
 router.post("/books", verifyToken, requireRole("librarian", "admin"), addBook);
 router.put(
   "/books/:id",
