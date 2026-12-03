@@ -194,6 +194,20 @@ Clears the `token` cookie. Responds with `{ "success": true }`.
   GET /api/v1/books/:category
 ```
 
+#### Get book highlights
+
+```http
+  GET /api/v1/books/highlights
+```
+
+Public discovery shelves for the home page. Returns
+`{ newest, mostBorrowed }`: the 8 newest books (ObjectIds embed a
+creation timestamp, so newest sorts by `_id` descending) and the 8
+most borrowed books, each with a `borrowCount`. Borrow counts cover
+every borrow (active + returned history) but only for books still in
+the library; only counts are exposed, never borrower data. Books
+with no borrows are left out of `mostBorrowed`.
+
 #### Get a single book
 
 ```http

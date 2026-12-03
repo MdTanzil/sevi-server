@@ -5,6 +5,7 @@ const {
   getBooksByCategory,
   getSingleBook,
   getAllBooks,
+  getBookHighlights,
   addBook,
   updateBook,
   deleteBook,
@@ -14,6 +15,9 @@ const {
 
 const router = express.Router();
 
+// Declared before /books/:category so "highlights" is not read as a
+// category name.
+router.get("/books/highlights", getBookHighlights);
 router.get("/books/:category", getBooksByCategory);
 router.get("/single-book/:id", getSingleBook);
 router.get("/books", verifyToken, getAllBooks);

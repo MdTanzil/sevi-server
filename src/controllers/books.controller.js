@@ -62,6 +62,51 @@ const getAllBooks = async (req, res) => {
   res.send(result);
 };
 
+// GET /books/highlights — public discovery shelves for the home page:
+// the 8 newest books and the 8 most borrowed. "Newest" sorts by
+// ObjectId descending (ObjectIds embed a creation timestamp; books
+// carry no createdAt). Borrow counts cover every borrow (active +
+// returned history) but only for books still in the library, matching
+// the dashboard's demand insights. Only counts are exposed — never
+// borrower data — and the book documents themselves are the same ones
+// the public category and single-book endpoints already return.
+const getBookHighlights = async (req, res) => {
+  try {
+    const [books, borrowRecords] = await Promise.all([
+      booksCollection.find().toArray(),
+      borrowCollection.find({}, { projection: { bookId: 1 } }).toArray(),
+    ]);
+
+    const newest = [...books]
+      .sort((a, b) => String(b._id).localeCompare(String(a._id)))
+      .slice(0, 8);
+
+    const borrowCountByBook = new Map();
+    for (const record of borrowRecords) {
+      const bookId = String(record.bookId);
+      borrowCountByBook.set(bookId, (borrowCountByBook.get(bookId) || 0) + 1);
+    }
+    const mostBorrowed = books
+      .map((book) => ({
+        ...book,
+        borrowCount: borrowCountByBook.get(String(book._id)) || 0,
+      }))
+      .filter((book) => book.borrowCount > 0)
+      .sort(
+        (a, b) =>
+          b.borrowCount - a.borrowCount ||
+          (a.name || "").localeCompare(b.name || "", undefined, {
+            sensitivity: "base",
+          })
+      )
+      .slice(0, 8);
+
+    res.send({ newest, mostBorrowed });
+  } catch (error) {
+    res.status(500).send({ error: "Could not load book highlights." });
+  }
+};
+
 // add book
 const addBook = async (req, res) => {
   const book = normalizeBook(req.body);
@@ -194,6 +239,7 @@ module.exports = {
   getBooksByCategory,
   getSingleBook,
   getAllBooks,
+  getBookHighlights,
   addBook,
   updateBook,
   deleteBook,
