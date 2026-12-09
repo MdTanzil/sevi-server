@@ -175,13 +175,16 @@ const getBorrows = async (req, res) => {
 };
 
 // get the token owner's full borrow history (borrowed + returned),
-// newest first
+// newest first. The _id tiebreak matters: borrowedDate is a
+// YYYY-MM-DD string, so same-day borrows would otherwise keep
+// insertion order (oldest first within the day). ObjectIds embed
+// their creation time, so _id descending is true newest-first.
 const getBorrowHistory = async (req, res) => {
   const email = getBorrowerEmail(req, res);
   if (!email) return;
   const result = await db.borrowCollection
     .find({ email })
-    .sort({ borrowedDate: -1 })
+    .sort({ borrowedDate: -1, _id: -1 })
     .toArray();
   res.send(result);
 };
