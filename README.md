@@ -41,10 +41,12 @@ System. Express + MongoDB Atlas, with JWT cookie authentication.
   identical pending request from the same user returns `409`. Every new
   request also sends each librarian and admin one in-app notification
   (except the requester), which opens the dashboard's Book Requests
-  section
+  section, and a fulfilled/rejected decision sends the requester one
+  in-app notification (except when they decided their own request),
+  which opens their request list
 - Notifications: in-app notifications (restock, reservation, book
-  request and due-date reminders), listed newest first, with mark-one-read and
-  mark-all-read
+  request, book-request decision and due-date reminders), listed newest
+  first, with mark-one-read and mark-all-read
 - User profiles with roles (member, librarian, admin); admins manage users
   and their roles, edit user profiles, and create member records for
   walk-in visitors who have no online account yet
@@ -149,7 +151,7 @@ role from the client.
     └── utils/
         ├── normalizeBook.js  # Book metadata normalization before saving
         ├── dueReminders.js   # checkDueReminders() (lazy due-date reminders)
-        ├── bookRequestNotifications.js # notifyLibrariansOfBookRequest()
+        ├── bookRequestNotifications.js # notifyLibrariansOfBookRequest(), notifyRequesterOfDecision()
         ├── reservations.js   # notifyReservists() + clearReservationForBorrow()
         ├── restock.js        # quantityOf() + notifyRestock() (wishlist alerts)
         ├── roles.js          # Role constants + ADMIN_EMAILS handling
@@ -643,7 +645,10 @@ Returns `404` when the book is not on the token owner's wishlist.
 
 Returns the token owner's in-app notifications, newest first. Each
 notification has `type` (`restock`, `reservation`, `due-soon`,
-`overdue`), `bookId`, `bookName`, `message`, `read`, and `createdAt`. A
+`overdue`, `book-request`, `book-request-decision`), `message`,
+`read`, and `createdAt`; book-based types also carry `bookId` and
+`bookName`, and the book-request types carry `bookRequestId` (the
+decision type also carries `decision`). A
 restock notification is created when a wishlisted book's quantity goes
 from 0 to above 0 (via a stock edit or a book return); a user who
 already has an unread restock notification for the same book does not
@@ -802,8 +807,11 @@ value is a `400`.
 
 Body: `{ "status": "pending" | "fulfilled" | "rejected" }` — marks the
 request fulfilled, rejects it, or reopens a decided request back to
-pending. Returns `404` when the request does not exist, `400` for a
-malformed id or an invalid status.
+pending. Moving a request into fulfilled or rejected also sends the
+requester one in-app decision notification (unless they made the
+decision themselves); reopening to pending stays silent. Returns
+`404` when the request does not exist, `400` for a malformed id or an
+invalid status.
 
 #### Delete a book request 🔒
 

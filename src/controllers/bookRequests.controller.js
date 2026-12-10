@@ -3,6 +3,7 @@ const db = require("../config/db");
 const getTokenEmail = require("../utils/tokenEmail");
 const {
   notifyLibrariansOfBookRequest,
+  notifyRequesterOfDecision,
 } = require("../utils/bookRequestNotifications");
 
 // Book requests: members ask for a book the library does not own yet
@@ -191,6 +192,19 @@ const updateBookRequestStatus = async (req, res) => {
       { _id: requestId },
       { $set: { status, updatedAt } }
     );
+    // A decision (fulfilled/rejected) notifies the requesting member,
+    // but only on an actual transition into that status — re-saving
+    // the same status, or reopening to pending, stays silent.
+    if (
+      (status === "fulfilled" || status === "rejected") &&
+      request.status !== status
+    ) {
+      await notifyRequesterOfDecision(
+        request,
+        status,
+        getTokenEmail(req.decode)
+      );
+    }
     res.send({ ...request, status, updatedAt });
   } catch (error) {
     res.status(500).send({ error: "Could not update the book request" });

@@ -40,3 +40,46 @@ const notifyLibrariansOfBookRequest = async (request) => {
 };
 
 module.exports = { notifyLibrariansOfBookRequest };
+
+// The reverse direction: when a librarian or admin decides a request
+// (fulfilled or rejected), the requesting member gets one in-app
+// notification so they do not have to keep checking the Request page.
+// Reopening a request (back to pending) is not a decision and stays
+// silent — the caller only invokes this on a transition into
+// fulfilled/rejected. Skipped when the decision-maker is the
+// requester themselves. Deduped against an unread notification for
+// the same request and decision, and never throws.
+const notifyRequesterOfDecision = async (request, decision, actorEmail) => {
+  try {
+    if (!request?.email || request.email === actorEmail) return;
+    if (decision !== "fulfilled" && decision !== "rejected") return;
+    const existing = await db.notificationsCollection.findOne({
+      email: request.email,
+      type: "book-request-decision",
+      bookRequestId: request._id,
+      decision,
+      read: false,
+    });
+    if (existing) return;
+    const message =
+      decision === "fulfilled"
+        ? `Your book request for "${request.title}" by ${request.author} was fulfilled.`
+        : `Your book request for "${request.title}" by ${request.author} was not accepted.`;
+    await db.notificationsCollection.insertOne({
+      email: request.email,
+      type: "book-request-decision",
+      bookRequestId: request._id,
+      decision,
+      message,
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error(
+      "Could not create book request decision notification:",
+      error.message
+    );
+  }
+};
+
+module.exports = { notifyLibrariansOfBookRequest, notifyRequesterOfDecision };
