@@ -4,6 +4,7 @@ const requireRole = require("../middlewares/requireRole");
 const {
   getProfile,
   updateProfile,
+  updateReadingGoal,
   updateEmail,
   listUsers,
   updateUserRole,
@@ -13,6 +14,7 @@ const router = express.Router();
 
 router.get("/profile", verifyToken, getProfile);
 router.put("/profile", verifyToken, updateProfile);
+router.put("/profile/reading-goal", verifyToken, updateReadingGoal);
 router.put("/profile/email", verifyToken, updateEmail);
 router.get("/users", verifyToken, requireRole("admin"), listUsers);
 router.put(

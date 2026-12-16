@@ -70,6 +70,46 @@ const updateProfile = async (req, res) => {
   res.send(profile);
 };
 
+// set or clear the caller's yearly reading goal. Body { year, target }
+// sets it (target = books to finish that year); { target: null }
+// clears it. The goal lives on the profile, so it follows the account
+// across devices. Returns the updated profile.
+const updateReadingGoal = async (req, res) => {
+  try {
+    const email = getCallerEmail(req, res);
+    if (!email) return;
+    await ensureProfile(email);
+    const { year, target } = req.body || {};
+    if (target === null) {
+      await db.usersCollection.updateOne(
+        { email },
+        { $set: { readingGoal: null } }
+      );
+      const profile = await db.usersCollection.findOne({ email });
+      res.send(profile);
+      return;
+    }
+    if (!Number.isInteger(year) || year < 2020 || year > 2100) {
+      res.status(400).send({ error: "A valid year is required" });
+      return;
+    }
+    if (!Number.isInteger(target) || target < 1 || target > 1000) {
+      res.status(400).send({
+        error: "The goal must be a whole number of books between 1 and 1000",
+      });
+      return;
+    }
+    await db.usersCollection.updateOne(
+      { email },
+      { $set: { readingGoal: { year, target } } }
+    );
+    const profile = await db.usersCollection.findOne({ email });
+    res.send(profile);
+  } catch (error) {
+    res.status(500).send({ error: "Could not save the reading goal" });
+  }
+};
+
 // migrate the caller's profile and borrows to a new email address. The JWT
 // proves control of the OLD email; the client only calls this after Firebase
 // confirms the email change (verifyBeforeUpdateEmail).
@@ -150,6 +190,7 @@ module.exports = {
   ensureProfile,
   getProfile,
   updateProfile,
+  updateReadingGoal,
   updateEmail,
   listUsers,
   updateUserRole,

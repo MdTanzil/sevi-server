@@ -391,7 +391,8 @@ above). Returns `404` when the record does not exist.
 ```
 
 Returns the caller's profile (`email`, `name`, `phone`, `address`, `role`,
-`createdAt`). The profile is auto-created on first access (role `admin`
+`createdAt`, and `readingGoal` when set). The profile is auto-created on
+first access (role `admin`
 for emails listed in `ADMIN_EMAILS`, otherwise `member`).
 
 #### Update my profile 🔒
@@ -402,6 +403,19 @@ for emails listed in `ADMIN_EMAILS`, otherwise `member`).
 
 Updates the caller's own `name`, `phone` and `address`. Role and email
 cannot be changed through this endpoint.
+
+#### Set or clear my reading goal 🔒
+
+```http
+  PUT /api/v1/profile/reading-goal
+```
+
+Body: `{ "year": 2026, "target": 20 }` sets the caller's yearly reading
+goal (target = books to finish that year, a whole number 1–1000);
+`{ "target": null }` clears it. The goal is stored on the profile as
+`readingGoal: { year, target }` (or `null`), so it follows the account
+across devices. Returns the updated profile; `400` for an invalid year
+or target.
 
 #### Change my email 🔒
 
