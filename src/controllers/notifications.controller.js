@@ -79,8 +79,52 @@ const markAllNotificationsRead = async (req, res) => {
   }
 };
 
+// DELETE /notifications/:id — delete one of the token owner's
+// notifications. Only the owner can delete their own notification: a
+// notification that belongs to someone else looks exactly like a
+// missing one (404), as does a malformed id.
+const deleteNotification = async (req, res) => {
+  try {
+    const email = getOwnerEmail(req, res);
+    if (!email) return;
+    let query;
+    try {
+      query = { _id: new ObjectId(req.params.id), email };
+    } catch {
+      res.status(404).send({ status: "Not Found", code: "404" });
+      return;
+    }
+    const result = await db.notificationsCollection.deleteOne(query);
+    if (result.deletedCount === 0) {
+      res.status(404).send({ status: "Not Found", code: "404" });
+      return;
+    }
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: "Could not delete the notification" });
+  }
+};
+
+// DELETE /notifications/read — delete all of the token owner's read
+// notifications at once. Unread ones are kept.
+const deleteReadNotifications = async (req, res) => {
+  try {
+    const email = getOwnerEmail(req, res);
+    if (!email) return;
+    const result = await db.notificationsCollection.deleteMany({
+      email,
+      read: true,
+    });
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: "Could not clear read notifications" });
+  }
+};
+
 module.exports = {
   getNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  deleteNotification,
+  deleteReadNotifications,
 };

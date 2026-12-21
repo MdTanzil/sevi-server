@@ -46,7 +46,8 @@ System. Express + MongoDB Atlas, with JWT cookie authentication.
   which opens their request list
 - Notifications: in-app notifications (restock, reservation, book
   request, book-request decision and due-date reminders), listed newest
-  first, with mark-one-read and mark-all-read
+  first, with mark-one-read, mark-all-read, delete-one and
+  clear-all-read
 - User profiles with roles (member, librarian, admin); admins manage users
   and their roles, edit user profiles, and create member records for
   walk-in visitors who have no online account yet
@@ -688,6 +689,24 @@ user.
 ```
 
 Marks all of the token owner's unread notifications as read.
+
+#### Delete a notification 🔒
+
+```http
+  DELETE /api/v1/notifications/:id
+```
+
+Deletes one of the token owner's notifications. Returns `404` when the
+notification does not exist or belongs to another user.
+
+#### Clear read notifications 🔒
+
+```http
+  DELETE /api/v1/notifications/read
+```
+
+Deletes all of the token owner's read notifications at once (unread
+ones are kept) and returns the delete result with `deletedCount`.
 
 #### Get a book's reviews
 
